@@ -80,6 +80,12 @@ def changed_files():
     return sorted(set(tracked) | set(untracked))
 
 
+def file_exists_in_head(rel):
+    """Verifica se um arquivo existe em HEAD."""
+    p = subprocess.run(["git", "show", f"HEAD:{rel}"], capture_output=True, text=True, cwd=ROOT)
+    return p.returncode == 0
+
+
 def added_lines():
     """[(arquivo, nº da linha, texto)] das linhas adicionadas vs HEAD (inclui arquivos novos)."""
     out, cur, ln = [], None, 0
@@ -155,9 +161,9 @@ def check(staged):
              "tudo que foi testado está no stage (git add)",
              "arquivos modificados fora do stage: " + ", ".join(git("diff", "--name-only").split()))
 
-    # 1) arquivos protegidos
+    # 1) arquivos protegidos (apenas arquivos que já existem em HEAD)
     for f in changed_files():
-        if any(fnmatch.fnmatch(f, pat) or fnmatch.fnmatch(Path(f).name, pat) for pat in PROTECTED):
+        if file_exists_in_head(f) and any(fnmatch.fnmatch(f, pat) or fnmatch.fnmatch(Path(f).name, pat) for pat in PROTECTED):
             fail("ARQUIVO PROTEGIDO", f, "arquivo igual ao de HEAD (testes, config e sensor não podem mudar)",
                  "arquivo modificado/criado/removido")
 

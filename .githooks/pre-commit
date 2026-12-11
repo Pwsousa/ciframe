@@ -1,0 +1,4 @@
+#!/bin/sh
+# Rede de segurança fora do OpenCode. Roda o sensor que está em HEAD, não o da árvore de trabalho.
+# Instalação (uma vez, por clone):  git config core.hooksPath .githooks
+git show HEAD:.sensor/sensor.py | python - --staged
