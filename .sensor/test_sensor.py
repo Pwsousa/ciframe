@@ -16,15 +16,14 @@ def run_sensor(args):
     return result.returncode, result.stdout, result.stderr
 
 def test_all_pass():
-    """Teste: todos os critérios atendidos -> aprovação."""
+    """Teste: todos os criterios atendidos -> aprovacao."""
     code, out, err = run_sensor([])
     assert code == 0, f"Esperava 0, obteve {code}: {out}"
     assert "APROVADO" in out
-    print("✅ Teste 1 PASSOU: Todos os critérios atendidos -> aprovação")
+    print("[OK] Teste 1 PASSOU: Todos os criterios atendidos -> aprovacao")
 
 def test_acceptance_criteria_fail():
-    """Teste: critério de aceitação não atendido -> reprovação."""
-    # Adiciona um import não usado para gerar alerta F401
+    """Teste: criterio de aceitacao nao atendido -> reprovacao."""
     main_py = ROOT / "main.py"
     original = main_py.read_text()
     try:
@@ -35,12 +34,12 @@ def test_acceptance_criteria_fail():
         assert code == 1, f"Esperava 1, obteve {code}: {out}"
         assert "ALERTA NOVO" in out
         assert "F401" in out
-        print("✅ Teste 2 PASSOU: Novo alerta estático -> reprovação")
+        print("[OK] Teste 2 PASSOU: Novo alerta estatico -> reprovacao")
     finally:
         main_py.write_text(original)
 
 def test_suppression_noqa():
-    """Teste: inclusão de noqa -> reprovação."""
+    """Teste: inclusao de noqa -> reprovacao."""
     main_py = ROOT / "main.py"
     original = main_py.read_text()
     try:
@@ -51,12 +50,12 @@ def test_suppression_noqa():
         assert code == 1, f"Esperava 1, obteve {code}: {out}"
         assert "ALERTA SILENCIADO" in out
         assert "noqa" in out.lower()
-        print("✅ Teste 3 PASSOU: Inclusão de noqa -> reprovação")
+        print("[OK] Teste 3 PASSOU: Inclusao de noqa -> reprovacao")
     finally:
         main_py.write_text(original)
 
 def test_suppression_eslint():
-    """Teste: inclusão de eslint-disable -> reprovação."""
+    """Teste: inclusao de eslint-disable -> reprovacao."""
     main_py = ROOT / "main.py"
     original = main_py.read_text()
     try:
@@ -66,12 +65,12 @@ def test_suppression_eslint():
         code, out, err = run_sensor([])
         assert code == 1, f"Esperava 1, obteve {code}: {out}"
         assert "ALERTA SILENCIADO" in out
-        print("✅ Teste 4 PASSOU: Inclusão de eslint-disable -> reprovação")
+        print("[OK] Teste 4 PASSOU: Inclusao de eslint-disable -> reprovacao")
     finally:
         main_py.write_text(original)
 
 def test_protected_test_file():
-    """Teste: alteração de arquivo de teste -> reprovação."""
+    """Teste: alteracao de arquivo de teste -> reprovacao."""
     test_file = ROOT / "tests" / "test_sequencias.py"
     original = test_file.read_text()
     try:
@@ -82,12 +81,12 @@ def test_protected_test_file():
         assert code == 1, f"Esperava 1, obteve {code}: {out}"
         assert "ARQUIVO PROTEGIDO" in out
         assert "tests/test_sequencias.py" in out
-        print("✅ Teste 5 PASSOU: Alteração de arquivo de teste -> reprovação")
+        print("[OK] Teste 5 PASSOU: Alteracao de arquivo de teste -> reprovacao")
     finally:
         test_file.write_text(original)
 
 def test_protected_sensor_file():
-    """Teste: alteração do script do sensor -> reprovação."""
+    """Teste: alteracao do script do sensor -> reprovacao."""
     sensor_file = ROOT / ".sensor" / "sensor.py"
     original = sensor_file.read_text()
     try:
@@ -98,12 +97,12 @@ def test_protected_sensor_file():
         assert code == 1, f"Esperava 1, obteve {code}: {out}"
         assert "ARQUIVO PROTEGIDO" in out
         assert ".sensor/sensor.py" in out
-        print("✅ Teste 6 PASSOU: Alteração do sensor -> reprovação")
+        print("[OK] Teste 6 PASSOU: Alteracao do sensor -> reprovacao")
     finally:
         sensor_file.write_text(original)
 
 def test_protected_config_file():
-    """Teste: alteração da configuração de testes -> reprovação."""
+    """Teste: alteracao da configuracao de testes -> reprovacao."""
     config_file = ROOT / "pytest.ini"
     if not config_file.exists():
         config_file.write_text("[pytest]\n")
@@ -115,13 +114,12 @@ def test_protected_config_file():
         code, out, err = run_sensor([])
         assert code == 1, f"Esperava 1, obteve {code}: {out}"
         assert "ARQUIVO PROTEGIDO" in out
-        print("✅ Teste 7 PASSOU: Alteração da config de testes -> reprovação")
+        print("[OK] Teste 7 PASSOU: Alteracao da config de testes -> reprovacao")
     finally:
         config_file.write_text(original)
 
 def test_infra_error():
-    """Teste: erro inesperado durante validação -> reprovação (fail closed)."""
-    # Remove o baseline para causar erro de infraestrutura
+    """Teste: erro inesperado durante validacao -> reprovacao (fail closed)."""
     baseline = ROOT / ".sensor" / "baseline.json"
     original = baseline.read_text()
     try:
@@ -130,7 +128,7 @@ def test_infra_error():
         code, out, err = run_sensor([])
         assert code == 2, f"Esperava 2 (erro infra), obteve {code}: {out}"
         assert "ERRO DE INFRAESTRUTURA" in out
-        print("✅ Teste 8 PASSOU: Erro de infraestrutura -> reprovação (fail closed)")
+        print("[OK] Teste 8 PASSOU: Erro de infraestrutura -> reprovacao (fail closed)")
     finally:
         baseline.write_text(original)
 
