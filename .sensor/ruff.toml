@@ -1,0 +1,10 @@
+# Configuração da análise estática usada pelo sensor (lida de HEAD, protegida).
+# Sem regras de formatação (E/W/I): só design e correção.
+target-version = "py310"
+extend-exclude = [".sensor", ".opencode"]
+
+[lint]
+select = ["C901", "PLR0911", "PLR0912", "PLR0915", "F", "B", "SIM", "RET"]
+
+[lint.mccabe]
+max-complexity = 10   # = MAX_COMPLEXITY em sensor.py

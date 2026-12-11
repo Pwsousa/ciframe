@@ -1,0 +1,11 @@
+{
+  "alerts": {
+    "db.py|B904|Within an `except` clause, raise exceptions with `raise ... from err` or `raise ... from None` to distinguish them from errors in exception handling": 1,
+    "main.py|B007|Loop control variable `v` not used within loop body": 1,
+    "main.py|F403|`from musica import *` used; unable to detect undefined names": 1,
+    "main.py|F405|`Musica` may be undefined, or defined from star imports": 1,
+    "main.py|F811|Redefinition of unused `get_similares` from line 193: `get_similares` redefined here": 1,
+    "main.py|SIM115|Use a context manager for opening files": 1
+  },
+  "c901": {}
+}
