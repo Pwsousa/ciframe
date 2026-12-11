@@ -89,17 +89,17 @@ def _semear(conn):
     e ainda assim consumiria um id do AUTOINCREMENT a cada inicialização.
     """
     for seq in sequencias.LEGACY_SEQUENCES:
-        chave = sequencias.chave_sequencia(seq['acordes'])
+        chave = sequencias.chave_sequencia(seq.acordes)
         if conn.execute(
                 'SELECT 1 FROM sequencias WHERE chave = ?', (chave,)).fetchone():
             continue
         conn.execute(
             'INSERT INTO sequencias '
             '(nome, acordes, chave, legado_id, criada_em) VALUES (?, ?, ?, ?, ?)',
-            (seq['nome'],
-             json.dumps(seq['acordes'], ensure_ascii=False),
+            (seq.nome,
+             json.dumps(seq.acordes, ensure_ascii=False),
              chave,
-             seq['legado_id'],
+             seq.legado_id,
              _agora_iso()))
 
 

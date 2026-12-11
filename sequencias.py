@@ -6,48 +6,27 @@ abrir o banco. A persistência fica em ``db.py``.
 """
 import re
 import unicodedata
+from dataclasses import dataclass
+from typing import Final, List, Optional
 
 # Separador usado na chave canônica gravada no banco. Acordes validados nunca
 # contêm "|", então a chave é inequívoca.
-SEPARADOR_CHAVE = '|'
+SEPARADOR_CHAVE: Final = '|'
 
 # Separador usado na cifra preparada para matching. É um caractere de controle
 # que não aparece em símbolos de acorde, o que garante limites de token exatos.
-SEPARADOR_MATCHING = '\x1f'
+SEPARADOR_MATCHING: Final = '\x1f'
 
 # Símbolo de acorde: fundamental A-G (aceita minúscula na entrada), acidente
 # opcional (#/b) e sufixo (m, 7, 9, 4/7, (7/9), /B, etc.). É permissivo de
 # propósito: o dataset usa cifras como "Dm4/7", "Bb5-/D" e "A4(7/9)".
-_ACORDE_RE = re.compile(r'^[A-Ga-g][#b]?[A-Za-z0-9()+\-/#°ºø.]*$')
+_ACORDE_RE: Final = re.compile(r'^[A-Ga-g][#b]?[A-Za-z0-9()+\-/#°ºø.]*$')
 
-MIN_ACORDES = 2
-MAX_ACORDES = 12
-MAX_ACORDES_BRUTOS = 64
-MAX_TAMANHO_ACORDE = 20
-MAX_TAMANHO_NOME = 80
-
-# As 6 sequências que já existiam em main.py (linhas 40-45 no master).
-# ``legado_id`` é o índice usado na coluna SEQ_FAMOSA do CSV.
-LEGACY_SEQUENCES = [
-    {'legado_id': 0, 'nome': 'Bm → G → D → A', 'acordes': ['Bm', 'G', 'D', 'A']},
-    {'legado_id': 1, 'nome': 'C → G → Am → F', 'acordes': ['C', 'G', 'Am', 'F']},
-    {'legado_id': 2, 'nome': 'Em → G', 'acordes': ['Em', 'G']},
-    {'legado_id': 3, 'nome': 'C → A7 → Dm → G7', 'acordes': ['C', 'A7', 'Dm', 'G7']},
-    {'legado_id': 4, 'nome': 'Gm → F', 'acordes': ['Gm', 'F']},
-    {'legado_id': 5, 'nome': 'C → C7 → F → Fm', 'acordes': ['C', 'C7', 'F', 'Fm']},
-]
-
-
-def _chave_acorde(acorde):
-    """Representação case-insensitive usada para comparar acordes."""
-    return normalizar_acorde(acorde).casefold()
-
-
-def _chave_concatenada(valor):
-    """Chave do formato antigo (``CGAmF``), sem validar como acorde único."""
-    if not isinstance(valor, str):
-        return ''
-    return unicodedata.normalize('NFKC', valor).strip().casefold()
+MIN_ACORDES: Final = 2
+MAX_ACORDES: Final = 12
+MAX_ACORDES_BRUTOS: Final = 64
+MAX_TAMANHO_ACORDE: Final = 20
+MAX_TAMANHO_NOME: Final = 80
 
 
 def normalizar_acorde(acorde):
@@ -68,9 +47,64 @@ def normalizar_acorde(acorde):
     return limpo[0].upper() + limpo[1:]
 
 
-# Compatibilidade com o formato antigo ``/similares?sequencia=CGAmF``.
-LEGACY_POR_CHAVE_CONCATENADA = {
-    ''.join(_chave_acorde(a) for a in seq['acordes']): seq['legado_id']
+def _chave_acorde(acorde: str) -> str:
+    """Representação case-insensitive usada para comparar acordes."""
+    return normalizar_acorde(acorde).casefold()
+
+
+def _chave_concatenada(valor: str) -> str:
+    """Chave do formato antigo (``CGAmF``), sem validar como acorde único."""
+    if not isinstance(valor, str):
+        return ''
+    return unicodedata.normalize('NFKC', valor).strip().casefold()
+
+
+@dataclass(frozen=True)
+class LegacySequence:
+    """Uma das 6 sequências originais hardcoded no CSV (SEQ_FAMOSA)."""
+    legado_id: int
+    nome: str
+    acordes: List[str]
+
+    @property
+    def chave(self) -> str:
+        """Chave canônica para deduplicação (case-insensitive)."""
+        return SEPARADOR_CHAVE.join(_chave_acorde(a) for a in self.acordes)
+
+    # Compatibilidade com código legado que usa seq['acordes']
+    def __getitem__(self, key):
+        if key == 'acordes':
+            return self.acordes
+        if key == 'nome':
+            return self.nome
+        if key == 'legado_id':
+            return self.legado_id
+        raise KeyError(key)
+
+    def __contains__(self, key):
+        return key in ('acordes', 'nome', 'legado_id')
+
+    def get(self, key, default=None):
+        try:
+            return self[key]
+        except KeyError:
+            return default
+
+
+# As 6 sequências que já existiam em main.py (linhas 40-45 no master).
+# ``legado_id`` é o índice usado na coluna SEQ_FAMOSA do CSV.
+LEGACY_SEQUENCES: Final = [
+    LegacySequence(0, 'Bm → G → D → A', ['Bm', 'G', 'D', 'A']),
+    LegacySequence(1, 'C → G → Am → F', ['C', 'G', 'Am', 'F']),
+    LegacySequence(2, 'Em → G', ['Em', 'G']),
+    LegacySequence(3, 'C → A7 → Dm → G7', ['C', 'A7', 'Dm', 'G7']),
+    LegacySequence(4, 'Gm → F', ['Gm', 'F']),
+    LegacySequence(5, 'C → C7 → F → Fm', ['C', 'C7', 'F', 'Fm']),
+]
+
+# Lookup por chave concatenada legada (ex.: "CGAmF") -> LegacySequence
+_LEGACY_BY_CONCAT_KEY: Final = {
+    ''.join(_chave_acorde(a) for a in seq.acordes): seq
     for seq in LEGACY_SEQUENCES
 }
 
@@ -126,9 +160,32 @@ def dividir_acordes(texto):
     return [parte for parte in re.split(r'[\s,]+', texto.strip()) if parte]
 
 
-def legado_id_do_parametro(valor):
+def legado_id_do_parametro(valor: str) -> Optional[int]:
     """Resolve o formato antigo concatenado (``CGAmF``) para um ``legado_id``."""
-    return LEGACY_POR_CHAVE_CONCATENADA.get(_chave_concatenada(valor))
+    seq = _LEGACY_BY_CONCAT_KEY.get(_chave_concatenada(valor))
+    return seq.legado_id if seq else None
+
+
+def _preparar(tokens_brutos, on_invalid: str) -> str:
+    """Normaliza, colapsa consecutivos e junta com SEPARADOR_MATCHING.
+
+    Args:
+        tokens_brutos: Lista de acordes brutos (cifra ou sequência).
+        on_invalid: 'skip' descarta inválidos (cifra), 'fail' aborta (sequência).
+    """
+    tokens = []
+    for acorde in tokens_brutos or []:
+        try:
+            token = _chave_acorde(acorde)
+        except ValueError:
+            if on_invalid == 'fail':
+                return ''
+            continue
+        if not tokens or tokens[-1] != token:
+            tokens.append(token)
+    if not tokens:
+        return ''
+    return SEPARADOR_MATCHING + SEPARADOR_MATCHING.join(tokens) + SEPARADOR_MATCHING
 
 
 def preparar_cifra(cifra):
@@ -139,32 +196,12 @@ def preparar_cifra(cifra):
     ``SEPARADOR_MATCHING``, o que permite testar a ocorrência de uma sequência
     contígua com um simples ``in``.
     """
-    tokens = []
-    for acorde in cifra or []:
-        try:
-            token = _chave_acorde(acorde)
-        except ValueError:
-            continue
-        if not tokens or tokens[-1] != token:
-            tokens.append(token)
-    if not tokens:
-        return ''
-    return SEPARADOR_MATCHING + SEPARADOR_MATCHING.join(tokens) + SEPARADOR_MATCHING
+    return _preparar(cifra, on_invalid='skip')
 
 
 def preparar_sequencia(acordes):
     """Prepara uma sequência canônica para o teste de run contíguo."""
-    tokens = []
-    for acorde in acordes or []:
-        try:
-            token = _chave_acorde(acorde)
-        except ValueError:
-            return ''
-        if not tokens or tokens[-1] != token:
-            tokens.append(token)
-    if not tokens:
-        return ''
-    return SEPARADOR_MATCHING + SEPARADOR_MATCHING.join(tokens) + SEPARADOR_MATCHING
+    return _preparar(acordes, on_invalid='fail')
 
 
 def cifra_contem_sequencia(cifra, acordes):
