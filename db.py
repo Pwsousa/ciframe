@@ -160,7 +160,7 @@ def cadastrar_sequencia(nome, acordes):
         # Corrida entre dois cadastros iguais: o UNIQUE resolve.
         existente = buscar_por_chave(chave)
         if existente is not None:
-            raise SequenciaDuplicada(existente)
+            raise SequenciaDuplicada(existente) from None
         raise
 
     return buscar_por_chave(chave)
